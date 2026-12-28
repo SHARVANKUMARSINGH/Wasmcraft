@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "wasmcraft_backport",
+  "version": "1.0.0",
+  "name": "Wasmcraft Mojang Update Backport",
+  "description": "Backports post-1.21.6 content (Copper Tools, Copper Lantern, Copper Chain, Copper Bars, Copper Torch) onto the 1.21.6 base with dynamic textures fetched from Mojang servers.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.wasmcraft.backport.WasmcraftBackportMod"
+    ],
+    "client": [
+      "com.wasmcraft.backport.WasmcraftBackportClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.6",
+    "fabric-api": "*"
+  }
+}

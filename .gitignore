@@ -1,0 +1,7 @@
+node_modules/
+.mojang-cache/
+.wasmcraft-cache/
+.mc-cache/
+cache/
+*.log
+.DS_Store

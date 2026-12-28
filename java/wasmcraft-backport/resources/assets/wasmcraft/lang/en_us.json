@@ -1,0 +1,13 @@
+{
+  "block.wasmcraft.copper_lantern": "Copper Lantern",
+  "block.wasmcraft.copper_chain": "Copper Chain",
+  "block.wasmcraft.copper_bars": "Copper Bars",
+  "block.wasmcraft.copper_torch": "Copper Torch",
+  "block.wasmcraft.copper_wall_torch": "Copper Torch",
+  "item.wasmcraft.copper_nugget": "Copper Nugget",
+  "item.wasmcraft.copper_sword": "Copper Sword",
+  "item.wasmcraft.copper_pickaxe": "Copper Pickaxe",
+  "item.wasmcraft.copper_axe": "Copper Axe",
+  "item.wasmcraft.copper_shovel": "Copper Shovel",
+  "item.wasmcraft.copper_hoe": "Copper Hoe"
+}

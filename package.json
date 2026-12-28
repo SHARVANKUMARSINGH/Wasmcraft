@@ -1,0 +1,14 @@
+{
+  "name": "wasmcraft",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real Minecraft Java Edition (1.21.6+ & Mojang Updates + Fabric Mods) running in the browser via CheerpJ 5.1 WebAssembly JVM",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node scripts/build-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

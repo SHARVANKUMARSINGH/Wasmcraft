@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "wasmcraft:copper_lantern",
+    "wasmcraft:copper_chain",
+    "wasmcraft:copper_bars"
+  ]
+}

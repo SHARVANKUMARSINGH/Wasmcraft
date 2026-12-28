@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "wasmcraft_compat",
+  "version": "1.0.0",
+  "name": "Wasmcraft CheerpJ Compat",
+  "description": "Enables unmodified Minecraft Java Edition & Fabric mods to run cleanly in WebAssembly via CheerpJ 5.1.",
+  "environment": "*",
+  "mixins": [
+    "wasmcraft_compat.mixins.json"
+  ]
+}

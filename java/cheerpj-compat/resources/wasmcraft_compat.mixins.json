@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.wasmcraft.compat",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.wasmcraft.compat.CompatMixinPlugin",
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wasmcraft — Minecraft Java Edition in WebAssembly</title>
+  <script src="https://cjrtnc.leaningtech.com/5.1/loader.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Launcher View -->
+  <div id="launcher-view" class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-cube" aria-hidden="true">W</div>
+        <div>
+          <h1 class="brand-title">WASMCRAFT</h1>
+          <p class="brand-sub">Official Mojang Java Edition · CheerpJ 5.1 WebAssembly + WebGL2 GL3 + Fabric</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span id="conn-badge" class="badge" data-mode="static">Checking Connection...</span>
+        <button id="account-pill" class="account-pill" type="button" title="Switch Account">Player · Offline</button>
+      </div>
+    </header>
+
+    <div id="static-mode-hint" class="banner banner-warn hidden">
+      <div>
+        <strong>Static Browser Hosting Detected:</strong> Mojang's <code>piston-meta</code>, <code>piston-data</code>, <code>maven.fabricmc.net</code>, and <code>maven.neoforged.net</code> support direct browser downloads, while 8 <code>com.mojang:*</code> libraries &amp; audio assets require a 1-file Cloudflare Relay or local JAR import.
+      </div>
+      <button id="open-relay-tab-btn" class="btn btn-secondary btn-sm" type="button">Setup Relay / Import</button>
+    </div>
+
+    <div id="launcher-alert" class="banner hidden" role="status"></div>
+
+    <main class="launcher-grid">
+      <!-- Left Column: Version, Backport Overlay, Runtime, Launch -->
+      <section class="panel launch-panel">
+        <div class="panel-header">
+          <h2>Launch Profile</h2>
+          <span class="chip chip-copper">GL3 Lighting Engine</span>
+        </div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label for="version-select">Minecraft Java Version</label>
+            <label class="inline-check">
+              <input id="all-releases-toggle" type="checkbox" />
+              Show All Releases
+            </label>
+          </div>
+          <select id="version-select" class="select"></select>
+          <p id="version-description" class="hint-text"></p>
+        </div>
+
+        <!-- EaglerCraft-Style Update Backport Card (Active for 1.21.6 base) -->
+        <div id="overlay-card" class="subcard subcard-copper">
+          <div class="subcard-head">
+            <label class="inline-check strong">
+              <input id="overlay-toggle" type="checkbox" checked />
+              Mojang Update Overlay (Live Backport Pack)
+            </label>
+            <span class="chip chip-emerald">Official Mojang CDN</span>
+          </div>
+          <p class="hint-text">
+            Downloads a newer official <code>client.jar</code> directly from Mojang servers, extracts Copper Age textures, animations, splashes &amp; title panorama, and layers them onto the fast 1.21.6 GL3 base.
+          </p>
+          <div class="row-actions">
+            <select id="overlay-target-select" class="select select-sm" aria-label="Overlay Target Mojang Version">
+              <option value="26.2">Extract from 26.2 (Mojang 2026 Drop)</option>
+              <option value="1.21.11">Extract from 1.21.11 (Copper Age)</option>
+              <option value="latest">Extract from Latest Official Release</option>
+            </select>
+            <button id="build-overlay-btn" class="btn btn-secondary btn-sm" type="button">Rebuild Pack</button>
+          </div>
+        </div>
+
+        <!-- Fabric & Backport Mod Toggles -->
+        <div class="subcard">
+          <div class="subcard-head">
+            <label class="inline-check strong">
+              <input id="fabric-toggle" type="checkbox" checked />
+              Enable Fabric Mod Loader
+            </label>
+            <span class="chip">ASM Deduplicated</span>
+          </div>
+          <div id="backport-mod-row" class="nested-toggle">
+            <label class="inline-check">
+              <input id="backport-toggle" type="checkbox" checked />
+              <span>Include <code>wasmcraft-backport</code> (Copper Tools, Lantern, Chain, Bars &amp; Torch)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Graphics & CheerpJ Settings -->
+        <div class="settings-grid">
+          <div class="field">
+            <label for="renderer-select">OpenGL WebAssembly Backend</label>
+            <select id="renderer-select" class="select select-sm">
+              <option value="gl3">libgl3 (OpenGL 3.3 → WebGL 2, Best Lighting)</option>
+              <option value="gl4es">libgl4es (Compatibility Fallback)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fps-select">FPS Cap (Wasm CPU Balance)</label>
+            <select id="fps-select" class="select select-sm">
+              <option value="30">30 FPS (Recommended)</option>
+              <option value="20">20 FPS (Fast Chunk Gen)</option>
+              <option value="60">60 FPS (High CPU)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="render-dist-input">Render Distance</label>
+            <input id="render-dist-input" class="input input-sm" type="number" min="4" max="12" value="6" />
+          </div>
+          <div class="field">
+            <label for="sim-dist-input">Simulation Distance (min 5)</label>
+            <input id="sim-dist-input" class="input input-sm" type="number" min="5" max="12" value="5" />
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <label class="inline-check">
+            <input id="wasmgc-toggle" type="checkbox" checked />
+            Use WasmGC (Chrome 137+ / Firefox 153+)
+          </label>
+          <label class="inline-check">
+            <input id="all-assets-toggle" type="checkbox" />
+            Pre-download All Music &amp; Sounds (~400 MB)
+          </label>
+        </div>
+
+        <div id="launch-progress-wrap" class="progress-wrap hidden">
+          <div class="progress-track">
+            <div id="launch-progress-bar" class="progress-bar" style="width: 0%"></div>
+          </div>
+          <div id="launch-progress-text" class="progress-text">Preparing...</div>
+        </div>
+
+        <button id="play-btn" class="btn btn-play" type="button">
+          DOWNLOAD OFFICIAL FILES &amp; PLAY MINECRAFT
+        </button>
+      </section>
+
+      <!-- Right Column: Interactive Tabs -->
+      <section class="panel tabs-panel">
+        <nav class="tabs-bar" aria-label="Launcher Sections">
+          <button class="tab-btn active" data-tab="mods" type="button">Fabric Mods</button>
+          <button class="tab-btn" data-tab="account" type="button">Account</button>
+          <button class="tab-btn" data-tab="saves" type="button">Saves &amp; VFS</button>
+          <button class="tab-btn" data-tab="relay" type="button">GitHub Pages &amp; Relay</button>
+        </nav>
+
+        <!-- Mods Tab -->
+        <div class="tab-panel" data-panel="mods">
+          <div class="section-label">1-Click Curated Mods (Modrinth CDN)</div>
+          <div id="curated-mods-row" class="pill-actions"></div>
+
+          <div class="section-label">Search Modrinth (Fabric)</div>
+          <div class="search-row">
+            <input id="modrinth-query" class="input" type="text" placeholder="Search Fabric mods (e.g. sodium, lithium, iris, jade)..." />
+            <button id="modrinth-search-btn" class="btn btn-primary" type="button">Search</button>
+          </div>
+          <div id="modrinth-results" class="scroll-list"></div>
+
+          <div class="section-label row-split">
+            <span>Staged Mods</span>
+            <label class="btn btn-secondary btn-sm file-btn">
+              + Upload .jar / .zip
+              <input id="mod-file-input" type="file" accept=".jar,.zip" multiple hidden />
+            </label>
+          </div>
+          <div id="installed-mods-list" class="scroll-list"></div>
+        </div>
+
+        <!-- Account Tab -->
+        <div class="tab-panel hidden" data-panel="account">
+          <div class="subcard">
+            <div class="section-label">Active Account</div>
+            <p id="active-account-summary" class="mono-text"></p>
+          </div>
+
+          <div class="subcard">
+            <div class="section-label">Offline Mode</div>
+            <p class="hint-text">Generates a deterministic OfflinePlayer UUID for local singleplayer worlds and LAN testing.</p>
+            <div class="search-row">
+              <input id="offline-username-input" class="input" type="text" maxlength="16" placeholder="Username" />
+              <button id="save-offline-btn" class="btn btn-secondary" type="button">Use Offline Name</button>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="section-label">Microsoft Account Sign-In (Optional)</div>
+            <p class="hint-text">Uses Microsoft OAuth 2.0 Device Code → Xbox Live → XSTS → Minecraft Services via Local Proxy or Cloudflare Relay.</p>
+            <div class="field">
+              <label for="msa-client-id-input">OAuth Client ID (Default or custom Entra App ID)</label>
+              <input id="msa-client-id-input" class="input input-sm" type="text" value="c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb" />
+            </div>
+            <div class="row-actions">
+              <button id="msa-login-btn" class="btn btn-primary" type="button">Start Microsoft Device Login</button>
+            </div>
+            <div id="msa-device-box" class="device-box hidden">
+              <div>1. Open <a id="msa-verify-link" href="https://www.microsoft.com/link" target="_blank" rel="noopener">https://www.microsoft.com/link</a></div>
+              <div>2. Enter code: <code id="msa-user-code" class="code-big"></code></div>
+              <div id="msa-status-text" class="hint-text">Waiting...</div>
+              <button id="msa-cancel-btn" class="btn btn-danger btn-sm" type="button">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saves & VFS Tab -->
+        <div class="tab-panel hidden" data-panel="saves">
+          <div class="subcard row-split">
+            <div>
+              <div class="section-label">IndexedDB Virtual Drive</div>
+              <div id="vfs-stats" class="mono-text">Checking...</div>
+            </div>
+            <button id="clear-vfs-btn" class="btn btn-danger btn-sm" type="button">Clear Mojang Cache</button>
+          </div>
+
+          <div class="section-label row-split">
+            <span>Singleplayer Worlds (<code>/files/.minecraft/saves</code>)</span>
+            <label class="btn btn-secondary btn-sm file-btn">
+              Import World .zip
+              <input id="import-world-input" type="file" accept=".zip" hidden />
+            </label>
+          </div>
+          <div id="worlds-list" class="scroll-list small-list"></div>
+
+          <div class="section-label">Resource Packs</div>
+          <div id="resourcepacks-list" class="scroll-list small-list"></div>
+
+          <div class="subcard">
+            <div class="section-label">Import Official Local <code>.minecraft</code> Files (Optional Zero-Relay Fallback)</div>
+            <p class="hint-text">If hosting statically on GitHub Pages without a Cloudflare Relay, drop or select official JARs/folders (<code>libraries/</code>, <code>client.jar</code>, <code>assets/</code>).</p>
+            <label class="btn btn-secondary btn-sm file-btn">
+              Select JARs or .minecraft Folder
+              <input id="import-mc-folder-input" type="file" webkitdirectory directory multiple hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- GitHub Pages & Relay Tab -->
+        <div class="tab-panel hidden" data-panel="relay">
+          <div class="subcard">
+            <div class="section-label">Mojang &amp; Auth CORS Relay (For Static GitHub Pages)</div>
+            <p class="hint-text">
+              On GitHub Pages, browsers cannot fetch the 8 Mojang-owned <code>com.mojang:*</code> libraries or Microsoft login APIs directly due to missing CORS headers. Run locally with <code>npm start</code> (built-in proxy), or paste a free 1-file Cloudflare Worker URL below:
+            </p>
+            <div class="search-row">
+              <input id="relay-url-input" class="input" type="url" placeholder="https://wasmcraft-relay.yourname.workers.dev" />
+              <button id="save-relay-btn" class="btn btn-primary" type="button">Save Relay</button>
+            </div>
+            <div class="row-actions" style="margin-top: 10px;">
+              <button id="copy-worker-btn" class="btn btn-secondary btn-sm" type="button">Copy cloudflare-worker.js</button>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="section-label">1-Minute Setup Guide</div>
+            <ol class="steps-ol">
+              <li>Click <strong>Copy cloudflare-worker.js</strong> (only allowlists official Mojang &amp; Microsoft auth domains).</li>
+              <li>Create a free Worker on <code>workers.cloudflare.com</code>, paste the file, and click Deploy.</li>
+              <li>Paste your <code>*.workers.dev</code> URL above &amp; click Save Relay — IndexedDB caches every JAR forever afterward.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Game Stage View -->
+  <div id="stage-view" class="stage-shell hidden">
+    <div class="stage-hud">
+      <div class="stage-left">
+        <span id="stage-badge" class="badge" data-mode="local">Minecraft</span>
+        <span class="hint-inline">Click inside canvas for Pointer Lock · Press Esc to release cursor</span>
+      </div>
+      <div class="stage-controls">
+        <button id="toggle-console-btn" class="btn btn-secondary btn-sm" type="button">Console</button>
+        <button id="fullscreen-btn" class="btn btn-secondary btn-sm" type="button">Fullscreen</button>
+        <button id="exit-stage-btn" class="btn btn-danger btn-sm" type="button">Return to Launcher</button>
+      </div>
+    </div>
+
+    <div id="display" class="display-canvas-wrap"></div>
+
+    <aside id="console-drawer" class="console-drawer hidden">
+      <div class="console-header">
+        <span>CheerpJ / Minecraft Live Console</span>
+        <div class="stage-controls">
+          <button id="copy-console-btn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+          <button id="clear-console-btn" class="btn btn-secondary btn-sm" type="button">Clear</button>
+          <button id="close-console-btn" class="btn btn-secondary btn-sm" type="button">Hide</button>
+        </div>
+      </div>
+      <pre id="console-output" class="console-output"></pre>
+    </aside>
+  </div>
+
+  <!-- CORS / Offline Import Rescue Modal -->
+  <div id="cors-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Official Mojang JARs Blocked by Static Browser CORS</h3>
+      <p class="hint-text">
+        Some Mojang-hosted JARs on <code>libraries.minecraft.net</code> don't expose browser CORS headers yet.
+        Either paste your <code>cloudflare-worker.js</code> Relay URL below, or download these official JARs and drag-drop them on the Saves &amp; VFS tab:
+      </p>
+      <div id="cors-missing-list" class="scroll-list small-list"></div>
+      <div class="search-row" style="margin-top: 12px;">
+        <input id="cors-relay-input" class="input" type="url" placeholder="https://wasmcraft-relay.yourname.workers.dev" />
+        <button id="cors-save-retry-btn" class="btn btn-primary" type="button">Save Relay &amp; Retry</button>
+      </div>
+      <div class="row-actions" style="margin-top: 12px; justify-content: flex-end;">
+        <button id="cors-close-btn" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/launcher.js"></script>
+</body>
+</html>

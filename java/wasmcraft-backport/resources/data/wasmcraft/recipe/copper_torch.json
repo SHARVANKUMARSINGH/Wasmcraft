@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": "wasmcraft:copper_nugget",
+    "X": [
+      "minecraft:coal",
+      "minecraft:charcoal"
+    ],
+    "#": "minecraft:stick"
+  },
+  "pattern": [
+    "N",
+    "X",
+    "#"
+  ],
+  "result": {
+    "count": 4,
+    "id": "wasmcraft:copper_torch"
+  }
+}
