@@ -243,9 +243,9 @@
         <!-- GitHub Pages & Relay Tab -->
         <div class="tab-panel hidden" data-panel="relay">
           <div class="subcard">
-            <div class="section-label">Mojang &amp; Auth CORS Relay (For Static GitHub Pages)</div>
+            <div class="section-label">Optional Mojang &amp; Microsoft Auth CORS Relay</div>
             <p class="hint-text">
-              On GitHub Pages, browsers cannot fetch the 8 Mojang-owned <code>com.mojang:*</code> libraries or Microsoft login APIs directly due to missing CORS headers. Run locally with <code>npm start</code> (built-in proxy), or paste a free 1-file Cloudflare Worker URL below:
+              Game JARs, libraries, assets, Fabric mods, and updates download directly in browser on GitHub Pages with zero setup. An optional 1-file Cloudflare Worker Relay (or local <code>npm start</code>) is only needed for <strong>Microsoft Account Sign-In</strong> or as a backup mirror:
             </p>
             <div class="search-row">
               <input id="relay-url-input" class="input" type="url" placeholder="https://wasmcraft-relay.yourname.workers.dev" />

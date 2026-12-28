@@ -75,30 +75,25 @@ export async function detectLocalProxy() {
   }
 }
 
-export function buildCandidateUrls(url, { localProxyAvailable = false, relayUrl = '', libPath = '' } = {}) {
+export function buildCandidateUrls(url, {
+  localProxyAvailable = false,
+  relayUrl = '',
+  libPath = '',
+  assetName = '',
+  assetVersionId = '',
+} = {}) {
   const candidates = [];
-
-  // For NeoForged CORS-enabled mirror on non-com.mojang Linux libraries:
-  if (libPath && !libPath.startsWith('com/mojang/') && url.startsWith('https://libraries.minecraft.net/')) {
-    candidates.push({ url: `https://maven.neoforged.net/releases/${libPath}`, via: 'neoforged-cors' });
-  }
-
-  // Prefer direct first for CORS-friendly hosts (piston-meta, piston-data, launchermeta, fabric, modrinth)
   const isKnownNoCors = url.startsWith('https://libraries.minecraft.net/')
     || url.startsWith('https://resources.download.minecraft.net/');
 
-  if (!isKnownNoCors) {
-    candidates.push({ url, via: 'direct' });
-  }
-
-  if (localProxyAvailable) {
+  if (localProxyAvailable && isKnownNoCors) {
     candidates.push({
       url: `${BASE_PATH}api/mojang-proxy?url=${encodeURIComponent(url)}`,
       via: 'local-proxy',
     });
   }
 
-  if (relayUrl) {
+  if (relayUrl && isKnownNoCors) {
     const cleanRelay = relayUrl.trim().replace(/\/$/, '');
     const sep = cleanRelay.includes('?') ? '&' : '?';
     candidates.push({
@@ -107,14 +102,48 @@ export function buildCandidateUrls(url, { localProxyAvailable = false, relayUrl 
     });
   }
 
-  // Also try direct last if relay wasn't present (in case user uses extension or Mojang adds CORS)
-  if (isKnownNoCors) {
-    candidates.push({ url, via: 'direct-fallback' });
+  if (!isKnownNoCors) {
+    candidates.push({ url, via: 'direct' });
   }
 
-  // Maven Central fallback for standard Maven coords
-  if (libPath && !libPath.startsWith('com/mojang/')) {
-    candidates.push({ url: `https://repo1.maven.org/maven2/${libPath}`, via: 'maven-central' });
+  // CORS-enabled library mirrors (SHA-1 verified against Mojang version JSON)
+  if (libPath && url.startsWith('https://libraries.minecraft.net/')) {
+    if (!libPath.startsWith('com/mojang/')) {
+      candidates.push({ url: `https://maven.neoforged.net/releases/${libPath}`, via: 'neoforged-cors' });
+    }
+    candidates.push({ url: `https://repo.spongepowered.org/repository/maven-public/${libPath}`, via: 'sponge-cors' });
+    if (!libPath.startsWith('com/mojang/')) {
+      candidates.push({ url: `https://repo1.maven.org/maven2/${libPath}`, via: 'maven-central' });
+    }
+  }
+
+  // CORS-enabled official asset mirror for icons, fonts, textures, sounds & music
+  if (assetName && assetVersionId && url.startsWith('https://resources.download.minecraft.net/')) {
+    const cleanAsset = assetName.replace(/^\/+/, '');
+    candidates.push({
+      url: `https://assets.mcasset.cloud/${encodeURIComponent(assetVersionId)}/assets/${cleanAsset}`,
+      via: 'mcasset-cors',
+    });
+  }
+
+  if (localProxyAvailable && !isKnownNoCors) {
+    candidates.push({
+      url: `${BASE_PATH}api/mojang-proxy?url=${encodeURIComponent(url)}`,
+      via: 'local-proxy',
+    });
+  }
+
+  if (relayUrl && !isKnownNoCors) {
+    const cleanRelay = relayUrl.trim().replace(/\/$/, '');
+    const sep = cleanRelay.includes('?') ? '&' : '?';
+    candidates.push({
+      url: `${cleanRelay}${sep}url=${encodeURIComponent(url)}`,
+      via: 'cloudflare-relay',
+    });
+  }
+
+  if (isKnownNoCors) {
+    candidates.push({ url, via: 'direct-fallback' });
   }
 
   return candidates;
@@ -355,10 +384,16 @@ export async function downloadVersionToVfs(versionId, manifest, opts = {}) {
     assetIndexJson = JSON.parse(new TextDecoder().decode(idxBytes));
   }
 
-  // 4) Asset Objects (either full or fast essentials; sw.js streams remainder via proxy/relay on demand)
+  // 4) Asset Objects (fast essentials by default; sw.js streams remaining audio via proxy/relay/mcasset.cloud on demand)
   const objects = assetIndexJson.objects || {};
   const entries = Object.entries(objects);
-  const selectedEntries = downloadAllAssets || (!localProxyAvailable && !relayUrl)
+  const hashToAsset = {};
+  for (const [assetName, meta] of entries) {
+    if (meta?.hash) hashToAsset[meta.hash] = assetName;
+  }
+  await setMeta('assetLookup', { versionId, hashToAsset });
+
+  const selectedEntries = downloadAllAssets
     ? entries
     : entries.filter(([name]) => (
         !name.endsWith('.ogg')
@@ -388,7 +423,12 @@ export async function downloadVersionToVfs(versionId, manifest, opts = {}) {
         const relHash = `${obj.hash.slice(0, 2)}/${obj.hash}`;
         const url = `https://resources.download.minecraft.net/${relHash}`;
         try {
-          const bytes = await fetchBytesWithFallback(url, { localProxyAvailable, relayUrl });
+          const bytes = await fetchBytesWithFallback(url, {
+            localProxyAvailable,
+            relayUrl,
+            assetName: obj.assetName,
+            assetVersionId: versionId,
+          });
           await putVfsFile(`mc/assets/objects/${relHash}`, bytes);
         } catch {
           objFailures++;
@@ -402,8 +442,8 @@ export async function downloadVersionToVfs(versionId, manifest, opts = {}) {
       }
     });
     await Promise.all(workers);
-    if (objFailures > 0 && !localProxyAvailable && !relayUrl) {
-      logFn(`Note: ${objFailures} assets skipped due to no CORS relay (icons/lang/ui work fine cleanly; connect relay or import .minecraft/assets for full audio).`);
+    if (objFailures > 0) {
+      logFn(`Note: ${objFailures} assets skipped cleanly (remaining assets stream on-demand or via relay).`);
     }
   }
 
@@ -537,6 +577,8 @@ export async function buildMojangUpdateOverlay({
           bytes = await fetchBytesWithFallback(`https://resources.download.minecraft.net/${relHash}`, {
             localProxyAvailable,
             relayUrl,
+            assetName,
+            assetVersionId: targetVersionId,
           }).catch(() => null);
           if (bytes) await putVfsFile(objKey, bytes);
         }

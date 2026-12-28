@@ -120,7 +120,8 @@ const inflightAsset = new Map();
 async function tryFetchMojangObjectOnDemand(relPath) {
   const m = /^mc\/assets\/objects\/([0-9a-f]{2})\/([0-9a-f]{40})$/.exec(relPath);
   if (!m) return null;
-  const target = `https://resources.download.minecraft.net/${m[1]}/${m[2]}`;
+  const hash = m[2];
+  const target = `https://resources.download.minecraft.net/${m[1]}/${hash}`;
   const relayCfg = await idbGet(STORE_META, 'relayConfig').catch(() => null);
 
   let fetchUrl = null;
@@ -130,6 +131,12 @@ async function tryFetchMojangObjectOnDemand(relPath) {
   } else if (relayCfg && relayCfg.relayUrl) {
     const sep = relayCfg.relayUrl.includes('?') ? '&' : '?';
     fetchUrl = `${relayCfg.relayUrl.replace(/\/$/, '')}${sep}url=${encodeURIComponent(target)}`;
+  } else {
+    const lookup = await idbGet(STORE_META, 'assetLookup').catch(() => null);
+    const assetName = lookup?.hashToAsset?.[hash];
+    if (lookup?.versionId && assetName) {
+      fetchUrl = `https://assets.mcasset.cloud/${encodeURIComponent(lookup.versionId)}/assets/${assetName.replace(/^\/+/, '')}`;
+    }
   }
 
   if (!fetchUrl) return null;

@@ -24,6 +24,7 @@ html, body {
   padding: 0;
   width: 100%;
   min-height: 100%;
+  overflow-x: hidden;
   background:
     linear-gradient(var(--bg-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px),
@@ -691,3 +692,42 @@ label {
 .cors-item a {
   color: var(--emerald);
 }
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 12px 12px 28px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .brand-title {
+    font-size: 18px;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stage-hud {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+
+  .hint-inline {
+    display: none;
+  }
+
+  .modal-card {
+    padding: 16px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+

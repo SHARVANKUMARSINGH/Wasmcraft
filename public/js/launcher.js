@@ -219,9 +219,9 @@ function updateConnectionBadge() {
     badge.dataset.mode = 'relay';
     relayHint?.classList.add('hidden');
   } else {
-    badge.textContent = 'Static Browser Mode (Direct CORS)';
-    badge.dataset.mode = 'static';
-    relayHint?.classList.remove('hidden');
+    badge.textContent = 'GitHub Pages Direct Mode';
+    badge.dataset.mode = 'relay';
+    relayHint?.classList.add('hidden');
   }
 }
 

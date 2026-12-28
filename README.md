@@ -25,10 +25,12 @@ Open `http://localhost:3000` in your browser. Running locally enables `/api/moja
 
 ## Static Hosting on GitHub Pages
 
-1. On GitHub Pages, browsers natively fetch CORS-enabled endpoints directly from Mojang (`piston-meta.mojang.com`, `piston-data.mojang.com`), NeoForged (`maven.neoforged.net`), Fabric (`meta.fabricmc.net`, `maven.fabricmc.net`), and Modrinth (`api.modrinth.com`, `cdn.modrinth.com`).
-2. The 8 `com.mojang:*` libraries on `libraries.minecraft.net`, game audio on `resources.download.minecraft.net`, and Microsoft login APIs do not emit browser CORS headers. Either:
-   - **Option A (1-Minute Cloudflare Worker):** Deploy [`cloudflare-worker.js`](./cloudflare-worker.js) to Cloudflare Workers (free 100k req/day tier) and paste the worker URL into **Wasmcraft → GitHub Pages & Relay**, **or**
-   - **Option B (Local Import):** Drop official `.minecraft/libraries` / `.jar` files in the **Saves & VFS** tab.
+1. On GitHub Pages, browsers download everything directly with zero relay required:
+   - Official manifests, `client.jar`, & mappings (`piston-meta.mojang.com`, `piston-data.mojang.com`)
+   - Third-party & `com.mojang:*` libraries (`maven.neoforged.net`, `repo.spongepowered.org`, SHA-1 verified against Mojang JSONs)
+   - Assets, icons, panoramas & on-demand audio (`assets.mcasset.cloud`)
+   - Fabric Loader & Modrinth mods (`meta.fabricmc.net`, `maven.fabricmc.net`, `api.modrinth.com`, `cdn.modrinth.com`)
+2. An optional 1-file Cloudflare Worker ([`cloudflare-worker.js`](./cloudflare-worker.js)) is only needed if you want to use **Microsoft Account Sign-In** (whose OAuth endpoints do not send CORS headers) or as an extra fallback relay in **Wasmcraft → GitHub Pages & Relay**.
 
 ## Rebuilding Shims & Backport Mod (Optional)
 
