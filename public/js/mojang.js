@@ -17,6 +17,7 @@ import {
   hasVfsFile,
   putMinecraftFile,
   putVfsFile,
+  setMeta,
 } from './vfs.js';
 import { buildZip, extractZipEntry, parseZipIndex } from './zip.js';
 
